@@ -1,8 +1,18 @@
 namespace CineBalance.Audio;
 
+/// <summary>处理模式：观影动态平衡 / FPS 轻声瞬态增强。</summary>
+public enum ProcessingMode
+{
+    Movie = 0,
+    Fps = 1
+}
+
 /// <summary>用户可调的处理参数（不可变快照，音频线程通过 Volatile 读取）。</summary>
 public sealed record ProcessorSettings
 {
+    /// <summary>当前处理模式。</summary>
+    public ProcessingMode Mode { get; init; } = ProcessingMode.Movie;
+
     /// <summary>平衡强度 0..1，决定压缩比与响度校正力度。</summary>
     public double Strength { get; init; } = 0.68;
 
@@ -18,6 +28,15 @@ public sealed record ProcessorSettings
     /// <summary>临时旁路：原样输出，用于对比原声。</summary>
     public bool Bypass { get; init; }
 
+    /// <summary>FPS 模式：脚步/低频瞬态增强量 0..1。</summary>
+    public double FootstepBoost { get; init; } = 0.65;
+
+    /// <summary>FPS 模式：枪声/高频瞬态增强量 0..1。</summary>
+    public double GunshotBoost { get; init; } = 0.55;
+
+    /// <summary>FPS 模式：轻声事件的最大总提升，单位 dB，范围 0..12。</summary>
+    public double FpsMaxBoostDb { get; init; } = 9.0;
+
     public static ProcessorSettings Default { get; } = new();
 
     public ProcessorSettings Normalized()
@@ -27,7 +46,10 @@ public sealed record ProcessorSettings
             Strength = Math.Clamp(Strength, 0.0, 1.0),
             Clarity = Math.Clamp(Clarity, 0.0, 1.0),
             VolumeDb = Math.Clamp(VolumeDb, -18.0, 6.0),
-            CeilingDb = Math.Clamp(CeilingDb, -12.0, -0.2)
+            CeilingDb = Math.Clamp(CeilingDb, -12.0, -0.2),
+            FootstepBoost = Math.Clamp(FootstepBoost, 0.0, 1.0),
+            GunshotBoost = Math.Clamp(GunshotBoost, 0.0, 1.0),
+            FpsMaxBoostDb = Math.Clamp(FpsMaxBoostDb, 0.0, 12.0)
         };
         return n;
     }

@@ -47,6 +47,22 @@ public struct Biquad
         };
     }
 
+    public static Biquad LowPass(double fs, double f0, double q)
+    {
+        double w0 = 2.0 * Math.PI * f0 / fs;
+        double cw = Math.Cos(w0);
+        double alpha = Math.Sin(w0) / (2.0 * q);
+        double a0 = 1.0 + alpha;
+        return new Biquad
+        {
+            B0 = ((1.0 - cw) * 0.5) / a0,
+            B1 = (1.0 - cw) / a0,
+            B2 = ((1.0 - cw) * 0.5) / a0,
+            A1 = (-2.0 * cw) / a0,
+            A2 = (1.0 - alpha) / a0
+        };
+    }
+
     public static Biquad HighShelf(double fs, double f0, double q, double gainDb)
     {
         double w0 = 2.0 * Math.PI * f0 / fs;

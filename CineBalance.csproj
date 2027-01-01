@@ -11,9 +11,9 @@
     <RootNamespace>CineBalance</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.0</Version>
-    <Product>CineBalance 观影音量平衡</Product>
-    <AssemblyTitle>CineBalance 观影音量平衡</AssemblyTitle>
+    <Version>1.1.0</Version>
+    <Product>CineBalance 影音听感增强</Product>
+    <AssemblyTitle>CineBalance 影音听感增强</AssemblyTitle>
     <Company>CineBalance</Company>
     <Copyright>Copyright © 2027 CineBalance</Copyright>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>

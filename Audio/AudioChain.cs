@@ -8,7 +8,7 @@ namespace CineBalance.Audio;
 ///   → 5 ms 前视峰值限幅器（严格不超过上限，防破音）。
 /// 处理在声音采集回调线程上同步执行，不使用任何分配。
 /// </summary>
-public sealed class AudioChain
+public sealed class AudioChain : IAudioProcessor
 {
     public const double SampleRate = 48000.0;
     public const int Channels = 2;

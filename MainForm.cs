@@ -17,6 +17,8 @@ public sealed class MainForm : Form
     private readonly ModernButton _settingsButton = new();
     private readonly ModernButton _helpButton = new();
     private readonly ModernButton _resetButton = new();
+    private readonly ModernButton _movieModeButton = new();
+    private readonly ModernButton _fpsModeButton = new();
     private readonly StatusBadge _statusBadge = new();
 
     private readonly PresetButton[] _presetButtons = new PresetButton[Presets.All.Length];
@@ -35,6 +37,12 @@ public sealed class MainForm : Form
     private readonly Label _lblLimiter = new();
     private readonly Label _lblLatency = new();
     private readonly Label _lblStatusDetail = new();
+    private Label _lblHeroTitle = new();
+    private Label _lblHeroSubtitle = new();
+    private Label _lblGainCaption = new();
+    private Label _lblTips = new();
+    private Label _lblTipsFooter = new();
+    private Label _lblFooterHint = new();
 
     private Image? _appIconImage;
     private bool _syncingUi;
@@ -47,7 +55,7 @@ public sealed class MainForm : Form
     {
         _settings = AppSettings.Load();
 
-        Text = "CineBalance 观影音量平衡";
+        Text = "CineBalance 影音听感增强";
         Font = Theme.FontBody;
         BackColor = Theme.Background;
         ForeColor = Theme.TextPrimary;
@@ -118,8 +126,8 @@ public sealed class MainForm : Form
         }
         Controls.Add(iconBox);
 
-        Controls.Add(MakeLabel("CineBalance 观影音量平衡", Theme.FontH2, Theme.TextPrimary, Theme.Background, new Point(72, 13)));
-        Controls.Add(MakeLabel("电影对白增强 · 动态响度平衡 · 峰值保护", Theme.FontSmall, Theme.TextSecondary, Theme.Background, new Point(72, 38)));
+        Controls.Add(MakeLabel("CineBalance 影音听感增强", Theme.FontH2, Theme.TextPrimary, Theme.Background, new Point(72, 13)));
+        Controls.Add(MakeLabel("电影对白增强 · FPS 听声增强 · 峰值保护", Theme.FontSmall, Theme.TextSecondary, Theme.Background, new Point(72, 38)));
 
         _helpButton.Text = "使用帮助";
         _helpButton.Filled = false;
@@ -145,8 +153,16 @@ public sealed class MainForm : Form
         Controls.Add(_statusBadge);
 
         // ---------------- Hero ----------------
-        Controls.Add(MakeLabel("对白听得清，大片不炸耳", Theme.FontH1, Theme.TextPrimary, Theme.Background, new Point(18, 76)));
-        Controls.Add(MakeLabel("实时平衡电影音轨：轻声对白自动抬高，爆炸枪声自动压住，峰值严格限幅。", Theme.FontBody, Theme.TextSecondary, Theme.Background, new Point(20, 116)));
+        _lblHeroTitle = MakeLabel("对白听得清，大片不炸耳", Theme.FontH1, Theme.TextPrimary, Theme.Background, new Point(18, 76));
+        _lblHeroSubtitle = MakeLabel("实时平衡电影音轨：轻声对白自动抬高，爆炸枪声自动压住，峰值严格限幅。", Theme.FontBody, Theme.TextSecondary, Theme.Background, new Point(20, 116));
+        Controls.Add(_lblHeroTitle);
+        Controls.Add(_lblHeroSubtitle);
+
+        Controls.Add(MakeLabel("模式", Theme.FontSmall, Theme.TextMuted, Theme.Background, new Point(486, 80), new Size(40, 34), ContentAlignment.MiddleRight));
+        ConfigureModeButton(_movieModeButton, "观影模式", new Point(532, 78));
+        ConfigureModeButton(_fpsModeButton, "FPS 听声", new Point(638, 78));
+        Controls.Add(_movieModeButton);
+        Controls.Add(_fpsModeButton);
 
         _startButton.Text = "开始影院模式";
         _startButton.Font = Theme.FontButtonBig;
@@ -251,7 +267,8 @@ public sealed class MainForm : Form
         _meterOut.Size = new Size(300, 10);
         statusCard.Controls.Add(_meterOut);
 
-        statusCard.Controls.Add(MakeLabel("平衡增益", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(18, 184)));
+        _lblGainCaption = MakeLabel("平衡增益", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(18, 184));
+        statusCard.Controls.Add(_lblGainCaption);
         statusCard.Controls.Add(MakeLabel("限幅器", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(121, 184)));
         statusCard.Controls.Add(MakeLabel("缓冲", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(224, 184)));
 
@@ -274,21 +291,23 @@ public sealed class MainForm : Form
             BackColor = Theme.Card
         };
         tipsCard.Controls.Add(MakeLabel("使用提示", Theme.FontH2, Theme.TextPrimary, Theme.Card, new Point(18, 12)));
-        var tips = MakeLabel(
+        _lblTips = MakeLabel(
             "• 开始前先确认 Windows 正在使用你想听的扬声器或耳机。\n" +
             "• 开始后若视频无声：暂停再播放，或重开视频。\n" +
             "• 设备自动选择不对时，可在“高级设置”中指定。\n" +
             "• 停止或异常退出会恢复默认播放设备与桥接音量。\n" +
             "• 纯本地处理：不录音、不联网、无需安装驱动。",
             Theme.FontSmall, Theme.TextSecondary, Theme.Card, new Point(18, 44), new Size(300, 116));
-        tips.TextAlign = ContentAlignment.TopLeft;
-        tipsCard.Controls.Add(tips);
-        tipsCard.Controls.Add(MakeLabel("提示：处理延迟约 0.08–0.12 秒，口型可能略滞后。", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(18, 166), new Size(300, 20)));
+        _lblTips.TextAlign = ContentAlignment.TopLeft;
+        tipsCard.Controls.Add(_lblTips);
+        _lblTipsFooter = MakeLabel("提示：处理延迟约 0.08–0.12 秒，口型可能略滞后。", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(18, 166), new Size(300, 20));
+        tipsCard.Controls.Add(_lblTipsFooter);
         Controls.Add(tipsCard);
 
         // ---------------- 页脚 ----------------
-        Controls.Add(MakeLabel("提示：请让播放器使用系统默认音频输出；独占模式或手动指定旧设备的播放器可能绕过本软件。", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(18, 658), new Size(780, 22)));
-        Controls.Add(MakeLabel("CineBalance v1.0.0", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(850, 658), new Size(132, 22), ContentAlignment.MiddleRight));
+        _lblFooterHint = MakeLabel("提示：请让播放器使用系统默认音频输出；独占模式或手动指定旧设备的播放器可能绕过本软件。", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(18, 658), new Size(780, 22));
+        Controls.Add(_lblFooterHint);
+        Controls.Add(MakeLabel("CineBalance v1.1.0", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(850, 658), new Size(132, 22), ContentAlignment.MiddleRight));
     }
 
     private void SetupRow(SliderRow row, string title, double min, double max, double step, double defaultValue, int y)
@@ -302,6 +321,18 @@ public sealed class MainForm : Form
         row.Slider.Maximum = max;
         row.Slider.Step = step;
         row.Slider.DefaultValue = defaultValue;
+    }
+
+    private static void ConfigureModeButton(ModernButton button, string text, Point location)
+    {
+        button.Text = text;
+        button.Font = Theme.FontBodyBold;
+        button.Filled = false;
+        button.AccentColor = Theme.Accent;
+        button.BackColor = Theme.Background;
+        button.CornerRadius = 10;
+        button.Location = location;
+        button.Size = new Size(100, 34);
     }
 
     private IEnumerable<SliderRow> AllRows()
@@ -329,7 +360,9 @@ public sealed class MainForm : Form
         _startButton.Click += OnStartStopClicked;
         _settingsButton.Click += OnSettingsClicked;
         _helpButton.Click += OnHelpClicked;
-        _resetButton.Click += (s, e) => ApplyPreset(Presets.Standard);
+        _resetButton.Click += (s, e) => ResetCurrentPreset();
+        _movieModeButton.Click += (s, e) => SwitchMode(ProcessingMode.Movie);
+        _fpsModeButton.Click += (s, e) => SwitchMode(ProcessingMode.Fps);
         _bypassToggle.CheckedChanged += OnBypassChanged;
 
         foreach (var b in _presetButtons)
@@ -342,46 +375,145 @@ public sealed class MainForm : Form
         _tips.InitialDelay = 400;
         _tips.ReshowDelay = 120;
         _tips.ShowAlways = true;
-
-        _tips.SetToolTip(_startButton, "启动/停止影院模式。开始时系统默认播放设备会临时切换到桥接设备，停止时自动恢复。");
         _tips.SetToolTip(_helpButton, "查看使用说明、原理与常见问题。");
-        _tips.SetToolTip(_settingsButton, "手动指定最终播放设备与桥接设备（下次启动影院模式时生效）。");
-
-        _tips.SetToolTip(_strengthRow, "越高，轻声对白抬得越多，大场面压得越紧。双击滑块可恢复推荐值。");
-        _tips.SetToolTip(_strengthRow.Slider, "越高，轻声对白抬得越多，大场面压得越紧。双击可恢复推荐值。");
-        _tips.SetToolTip(_clarityRow, "提升人声临场感频段，让台词更靠前。");
-        _tips.SetToolTip(_clarityRow.Slider, "提升人声临场感频段，让台词更靠前。");
-        _tips.SetToolTip(_volumeRow, "在处理后的声音上整体增减音量；深夜观看可适当调低。");
-        _tips.SetToolTip(_volumeRow.Slider, "在处理后的声音上整体增减音量；深夜观看可适当调低。");
-        _tips.SetToolTip(_ceilingRow, "输出峰值上限（dBFS）。越接近 0 上限越高；数值越负越安全。");
-        _tips.SetToolTip(_ceilingRow.Slider, "输出峰值上限（dBFS）。越接近 0 上限越高；数值越负越安全。");
         _tips.SetToolTip(_bypassToggle, "临时旁路全部音效处理，直接播放原始声音，方便 A/B 对比。");
-        _tips.SetToolTip(_resetButton, "恢复“标准”预设的推荐参数。");
     }
 
     // ------------------------------------------------------------------ 设置与预设
     private void LoadControlsFromSettings()
     {
         _syncingUi = true;
-        _strengthRow.Slider.Value = _settings.Strength;
-        _clarityRow.Slider.Value = _settings.Clarity;
-        _volumeRow.Slider.Value = _settings.VolumeDb;
-        _ceilingRow.Slider.Value = _settings.CeilingDb;
+        if (_settings.Mode == ProcessingMode.Fps)
+        {
+            _strengthRow.Slider.Value = _settings.FootstepBoost;
+            _clarityRow.Slider.Value = _settings.GunshotBoost;
+            _volumeRow.Slider.Value = _settings.FpsVolumeDb;
+            _ceilingRow.Slider.Value = _settings.FpsCeilingDb;
+        }
+        else
+        {
+            _strengthRow.Slider.Value = _settings.Strength;
+            _clarityRow.Slider.Value = _settings.Clarity;
+            _volumeRow.Slider.Value = _settings.VolumeDb;
+            _ceilingRow.Slider.Value = _settings.CeilingDb;
+        }
         _syncingUi = false;
+        ApplyModeCopy();
         UpdateValueLabels();
         UpdatePresetSelection();
+    }
+
+    private void SwitchMode(ProcessingMode mode)
+    {
+        if (_busy || _engine.State != EngineState.Stopped || _settings.Mode == mode) return;
+        _settings.Mode = mode;
+        LoadControlsFromSettings();
+        UpdateUiState();
+        DebounceSave();
+        AppLog.Write(mode == ProcessingMode.Fps ? "切换工作模式：FPS 听声" : "切换工作模式：观影模式");
+    }
+
+    private void ResetCurrentPreset()
+    {
+        if (_busy) return;
+        if (_settings.Mode == ProcessingMode.Fps) ApplyFpsPreset(FpsPresets.Standard);
+        else ApplyPreset(Presets.Standard);
+    }
+
+    private void ApplyModeCopy()
+    {
+        bool fps = _settings.Mode == ProcessingMode.Fps;
+        if (fps)
+        {
+            _lblHeroTitle.Text = "听清脚步，不改方向";
+            _lblHeroSubtitle.Text = "专为 FPS 设计：放大轻声脚步与远处枪声的短促瞬态，左右声道同步增益，保留原始方向线索。";
+            _strengthRow.Title = "脚步增强";
+            _clarityRow.Title = "远处枪声增强";
+            _lblGainCaption.Text = "瞬态增益";
+            _lblTips.Text =
+                "• 放大轻声脚步、落地与远处枪声的短促瞬态。\n" +
+                "• 左右声道同增益同延迟，保留时间差与相位。\n" +
+                "• 建议使用立体声耳机；虚拟 7.1 声请先实际对比。\n" +
+                "• 不识别语义：闷响碰撞可能被当作脚步增强。\n" +
+                "• 纯本地处理：不录音、不联网、不注入游戏。";
+            _lblTipsFooter.Text = "提示：FPS 延迟约 0.04–0.08 秒，方向线索保持原样。";
+            _lblFooterHint.Text = "提示：游戏与语音软件都使用系统默认输出；若使用 7.1 虚拟环绕，请用旁路键实际对比效果。";
+            _startButton.Text = "开始 FPS 听声";
+            _tips.SetToolTip(_startButton, "启动/停止 FPS 听声。开始时系统默认播放设备会临时切换到桥接设备，停止时自动恢复。");
+            _tips.SetToolTip(_settingsButton, "手动指定最终播放设备与桥接设备（下次启动当前模式时生效）。");
+            _tips.SetToolTip(_movieModeButton, "电影/剧集：动态平衡对白与爆炸，改善忽大忽小。");
+            _tips.SetToolTip(_fpsModeButton, "FPS 游戏：放大轻声脚步与远处枪声的瞬态；需先停止当前模式才能切换。");
+            SetRowTip(_strengthRow, "越高，越能把轻声脚步、落地等低频瞬态从底噪中抬出来。双击滑块恢复推荐值。");
+            SetRowTip(_clarityRow, "越高，越能把远处枪声、换弹、金属撞击等高频瞬态抬出来。双击滑块恢复推荐值。");
+            SetRowTip(_volumeRow, "在处理后的声音上整体增减音量。建议先用较小音量试听。");
+            SetRowTip(_ceilingRow, "输出峰值上限（dBFS）。越接近 0 上限越高；数值越负越安全。");
+            _tips.SetToolTip(_resetButton, "恢复 FPS“标准”预设的推荐参数。");
+            _strengthRow.Slider.DefaultValue = FpsPresets.Standard.FootstepBoost;
+            _clarityRow.Slider.DefaultValue = FpsPresets.Standard.GunshotBoost;
+            _volumeRow.Slider.DefaultValue = FpsPresets.Standard.VolumeDb;
+            _ceilingRow.Slider.DefaultValue = FpsPresets.Standard.CeilingDb;
+        }
+        else
+        {
+            _lblHeroTitle.Text = "对白听得清，大片不炸耳";
+            _lblHeroSubtitle.Text = "实时平衡电影音轨：轻声对白自动抬高，爆炸枪声自动压住，峰值严格限幅。";
+            _strengthRow.Title = "平衡强度";
+            _clarityRow.Title = "对白清晰度";
+            _lblGainCaption.Text = "平衡增益";
+            _lblTips.Text =
+                "• 开始前先确认 Windows 正在使用你想听的扬声器或耳机。\n" +
+                "• 开始后若视频无声：暂停再播放，或重开视频。\n" +
+                "• 设备自动选择不对时，可在“高级设置”中指定。\n" +
+                "• 停止或异常退出会恢复默认播放设备与桥接音量。\n" +
+                "• 纯本地处理：不录音、不联网、无需安装驱动。";
+            _lblTipsFooter.Text = "提示：处理延迟约 0.08–0.12 秒，口型可能略滞后。";
+            _lblFooterHint.Text = "提示：请让播放器使用系统默认音频输出；独占模式或手动指定旧设备的播放器可能绕过本软件。";
+            _startButton.Text = "开始影院模式";
+            _tips.SetToolTip(_startButton, "启动/停止影院模式。开始时系统默认播放设备会临时切换到桥接设备，停止时自动恢复。");
+            _tips.SetToolTip(_settingsButton, "手动指定最终播放设备与桥接设备（下次启动当前模式时生效）。");
+            _tips.SetToolTip(_movieModeButton, "电影/剧集：动态平衡对白与爆炸，改善忽大忽小。");
+            _tips.SetToolTip(_fpsModeButton, "FPS 游戏：放大轻声脚步与远处枪声的瞬态；需先停止当前模式才能切换。");
+            SetRowTip(_strengthRow, "越高，轻声对白抬得越多，大场面压得越紧。双击滑块可恢复推荐值。");
+            SetRowTip(_clarityRow, "提升人声临场感频段，让台词更靠前。");
+            SetRowTip(_volumeRow, "在处理后的声音上整体增减音量；深夜观看可适当调低。");
+            SetRowTip(_ceilingRow, "输出峰值上限（dBFS）。越接近 0 上限越高；数值越负越安全。");
+            _tips.SetToolTip(_resetButton, "恢复观影“标准”预设的推荐参数。");
+            _strengthRow.Slider.DefaultValue = Presets.Standard.Strength;
+            _clarityRow.Slider.DefaultValue = Presets.Standard.Clarity;
+            _volumeRow.Slider.DefaultValue = Presets.Standard.VolumeDb;
+            _ceilingRow.Slider.DefaultValue = Presets.Standard.CeilingDb;
+        }
+
+        for (int i = 0; i < _presetButtons.Length; i++)
+        {
+            _presetButtons[i].Title = fps ? FpsPresets.All[i].Name : Presets.All[i].Name;
+            _presetButtons[i].Subtitle = fps ? FpsPresets.All[i].Description : Presets.All[i].Description;
+        }
+        _movieModeButton.Filled = !fps;
+        _fpsModeButton.Filled = fps;
+        _movieModeButton.Invalidate();
+        _fpsModeButton.Invalidate();
+    }
+
+    private void SetRowTip(SliderRow row, string text)
+    {
+        _tips.SetToolTip(row, text);
+        _tips.SetToolTip(row.Slider, text);
     }
 
     private void OnPresetClicked(object? sender, EventArgs e)
     {
         if (_busy) return;
-        if (sender is PresetButton b && b.Tag is int idx && idx >= 0 && idx < Presets.All.Length)
-            ApplyPreset(Presets.All[idx]);
+        if (sender is PresetButton b && b.Tag is int idx && idx >= 0 && idx < _presetButtons.Length)
+        {
+            if (_settings.Mode == ProcessingMode.Fps) ApplyFpsPreset(FpsPresets.All[idx]);
+            else ApplyPreset(Presets.All[idx]);
+        }
     }
 
     private void ApplyPreset(Preset p)
     {
-        if (_busy) return;
+        if (_busy || _settings.Mode != ProcessingMode.Movie) return;
         _settings.ApplyPreset(p);
         _syncingUi = true;
         _strengthRow.Slider.Value = p.Strength;
@@ -396,14 +528,42 @@ public sealed class MainForm : Form
         PushLiveSettings();
     }
 
+    private void ApplyFpsPreset(FpsPreset p)
+    {
+        if (_busy || _settings.Mode != ProcessingMode.Fps) return;
+        _settings.ApplyFpsPreset(p);
+        _syncingUi = true;
+        _strengthRow.Slider.Value = p.FootstepBoost;
+        _clarityRow.Slider.Value = p.GunshotBoost;
+        _volumeRow.Slider.Value = p.VolumeDb;
+        _ceilingRow.Slider.Value = p.CeilingDb;
+        _syncingUi = false;
+        UpdateValueLabels();
+        UpdatePresetSelection();
+        DebounceSave();
+        AppLog.Write($"应用 FPS 预设：{p.Name}");
+        PushLiveSettings();
+    }
+
     private void OnSliderValueChanged(object? sender, EventArgs e)
     {
         if (_syncingUi) return;
-        _settings.Strength = _strengthRow.Slider.Value;
-        _settings.Clarity = _clarityRow.Slider.Value;
-        _settings.VolumeDb = _volumeRow.Slider.Value;
-        _settings.CeilingDb = _ceilingRow.Slider.Value;
-        _settings.SelectedPreset = _settings.MatchPreset();
+        if (_settings.Mode == ProcessingMode.Fps)
+        {
+            _settings.FootstepBoost = _strengthRow.Slider.Value;
+            _settings.GunshotBoost = _clarityRow.Slider.Value;
+            _settings.FpsVolumeDb = _volumeRow.Slider.Value;
+            _settings.FpsCeilingDb = _ceilingRow.Slider.Value;
+            _settings.FpsSelectedPreset = _settings.MatchFpsPreset();
+        }
+        else
+        {
+            _settings.Strength = _strengthRow.Slider.Value;
+            _settings.Clarity = _clarityRow.Slider.Value;
+            _settings.VolumeDb = _volumeRow.Slider.Value;
+            _settings.CeilingDb = _ceilingRow.Slider.Value;
+            _settings.SelectedPreset = _settings.MatchPreset();
+        }
         UpdateValueLabels();
         UpdatePresetSelection();
         DebounceSave();
@@ -412,8 +572,18 @@ public sealed class MainForm : Form
 
     private void UpdateValueLabels()
     {
-        _strengthRow.ValueText = $"{_strengthRow.Slider.Value * 100:0}%";
-        _clarityRow.ValueText = $"{_clarityRow.Slider.Value * 100:0}%";
+        if (_settings.Mode == ProcessingMode.Fps)
+        {
+            double footAmount = _strengthRow.Slider.Value * _settings.FpsMaxBoostDb;
+            double gunAmount = _clarityRow.Slider.Value * _settings.FpsMaxBoostDb;
+            _strengthRow.ValueText = $"{_strengthRow.Slider.Value * 100:0}% · +{footAmount:0.0} dB";
+            _clarityRow.ValueText = $"{_clarityRow.Slider.Value * 100:0}% · +{gunAmount:0.0} dB";
+        }
+        else
+        {
+            _strengthRow.ValueText = $"{_strengthRow.Slider.Value * 100:0}%";
+            _clarityRow.ValueText = $"{_clarityRow.Slider.Value * 100:0}%";
+        }
         double v = _volumeRow.Slider.Value;
         _volumeRow.ValueText = (v > 0 ? "+" : "") + v.ToString("0.0") + " dB";
         _ceilingRow.ValueText = _ceilingRow.Slider.Value.ToString("0.0") + " dBFS";
@@ -421,7 +591,7 @@ public sealed class MainForm : Form
 
     private void UpdatePresetSelection()
     {
-        int matched = _settings.MatchPreset();
+        int matched = _settings.Mode == ProcessingMode.Fps ? _settings.MatchFpsPreset() : _settings.MatchPreset();
         for (int i = 0; i < _presetButtons.Length; i++)
             _presetButtons[i].Selected = i == matched;
     }
@@ -485,6 +655,7 @@ public sealed class MainForm : Form
 
         SaveSettingsNow();
         var processor = _settings.ToProcessor(false);
+        string modeLabel = processor.Mode == ProcessingMode.Fps ? "FPS 听声模式" : "影院模式";
         string? outputId = _settings.PreferredOutputId;
         string? bridgeId = _settings.PreferredBridgeId;
         _meterIn.Reset();
@@ -494,14 +665,14 @@ public sealed class MainForm : Form
         try
         {
             await Task.Run(() => _engine.Start(processor, outputId, bridgeId));
-            AppLog.Write("界面：影院模式启动完成");
+            AppLog.Write($"界面：{modeLabel}启动完成");
         }
         catch (Exception ex)
         {
-            AppLog.Error("界面：启动影院模式失败", ex);
+            AppLog.Error($"界面：启动{modeLabel}失败", ex);
             _busy = false;
             UpdateUiState();
-            ShowError(ex is BridgeException ? ex.Message : "启动影院模式失败：" + ex.Message);
+            ShowError(ex is BridgeException ? ex.Message : $"启动{modeLabel}失败：" + ex.Message);
             CloseIfRequested();
             return;
         }
@@ -524,7 +695,7 @@ public sealed class MainForm : Form
         }
         catch (Exception ex)
         {
-            AppLog.Error("界面：停止影院模式失败", ex);
+            AppLog.Error("界面：停止音频处理失败", ex);
         }
 
         _busy = false;
@@ -564,13 +735,13 @@ public sealed class MainForm : Form
     private async Task HandleFaultAsync(string message)
     {
         await StopEngineAsync();
-        ShowError(message + "\n\n系统声音已停止处理，默认播放设备已尝试恢复。请重新点击“开始影院模式”。");
+        ShowError(message + "\n\n系统声音已停止处理，默认播放设备已尝试恢复。请重新点击“开始”按钮。");
     }
 
     private void ShowError(string message)
     {
         if (IsDisposed) return;
-        MessageBox.Show(this, message, "CineBalance 观影音量平衡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        MessageBox.Show(this, message, "CineBalance 影音听感增强", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     private void UpdateUiState()
@@ -579,11 +750,15 @@ public sealed class MainForm : Form
         if (IsDisposed || Disposing) return;
         bool running = _engine.State == EngineState.Running;
         bool editing = !_busy;
+        bool fps = _settings.Mode == ProcessingMode.Fps;
 
         _startButton.Enabled = editing;
         _settingsButton.Enabled = editing;
         _helpButton.Enabled = editing;
         _resetButton.Enabled = editing;
+        bool canSwitchMode = editing && _engine.State == EngineState.Stopped;
+        _movieModeButton.Enabled = canSwitchMode;
+        _fpsModeButton.Enabled = canSwitchMode;
         foreach (var b in _presetButtons) b.Enabled = editing;
         foreach (var row in AllRows())
         {
@@ -599,12 +774,12 @@ public sealed class MainForm : Form
         }
         else if (running)
         {
-            _startButton.Text = "停止影院模式";
+            _startButton.Text = fps ? "停止 FPS 听声" : "停止影院模式";
             _startButton.AccentColor = Theme.Danger;
         }
         else
         {
-            _startButton.Text = "开始影院模式";
+            _startButton.Text = fps ? "开始 FPS 听声" : "开始影院模式";
             _startButton.AccentColor = Theme.Accent;
         }
         _startButton.Invalidate();
@@ -612,7 +787,7 @@ public sealed class MainForm : Form
         if (_busy)
             _statusBadge.SetState(_busyText, Theme.Amber);
         else if (running)
-            _statusBadge.SetState("影院模式运行中", Theme.Accent);
+            _statusBadge.SetState(fps ? "FPS 听声运行中" : "影院模式运行中", Theme.Accent);
         else if (_engine.State == EngineState.Faulted)
             _statusBadge.SetState("音频已中断", Theme.Danger);
         else
@@ -627,7 +802,7 @@ public sealed class MainForm : Form
             _lblLimiter.Text = "0.0 dB";
             _lblLatency.Text = "0 ms";
             _lblLatency.ForeColor = Theme.TextPrimary;
-            _lblStatusDetail.Text = "待机 · 采集约 20 ms / 输出约 40 ms";
+            _lblStatusDetail.Text = fps ? "待机 · 采集约 10 ms / 输出约 20 ms" : "待机 · 采集约 20 ms / 输出约 40 ms";
         }
     }
 
@@ -647,7 +822,8 @@ public sealed class MainForm : Form
 
         int bufMs = (int)Math.Round(_engine.BufferedMilliseconds);
         _lblLatency.Text = bufMs + " ms";
-        _lblLatency.ForeColor = bufMs > 400 ? Theme.Amber : Theme.TextPrimary;
+        int warnBufferMs = _engine.Mode == ProcessingMode.Fps ? 150 : 400;
+        _lblLatency.ForeColor = bufMs > warnBufferMs ? Theme.Amber : Theme.TextPrimary;
 
         string bridgeName = _engine.BridgeName ?? "桥接设备";
         string outputName = _engine.OutputName ?? "播放设备";
@@ -687,7 +863,7 @@ public sealed class MainForm : Form
             _settings.PreferredOutputId = dlg.SelectedOutputId;
             _settings.PreferredBridgeId = dlg.SelectedBridgeId;
             SaveSettingsNow();
-            AppLog.Write("高级设置已更新，将在下次启动影院模式时生效。");
+            AppLog.Write("高级设置已更新，将在下次启动当前模式时生效。");
             if (_engine.State != EngineState.Running)
                 _lblDevice.Text = string.IsNullOrEmpty(_settings.PreferredOutputId) ? "自动选择（尚未启动）" : "已指定播放设备（尚未启动）";
         }

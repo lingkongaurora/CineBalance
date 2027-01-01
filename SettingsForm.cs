@@ -42,7 +42,7 @@ public sealed class SettingsForm : Form
         DoubleBuffered = true;
 
         Controls.Add(MakeLabel("高级设置", Theme.FontH2, Theme.TextPrimary, Theme.Background, new Point(24, 18)));
-        Controls.Add(MakeLabel("设备选择在下次点击“开始影院模式”时生效。", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(24, 46)));
+        Controls.Add(MakeLabel("设备选择在下次点击“开始”时生效，观影与 FPS 模式共用。", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(24, 46)));
         Controls.Add(MakeLabel("最终播放设备（实际出声的扬声器或耳机）", Theme.FontBody, Theme.TextPrimary, Theme.Background, new Point(24, 82)));
         StyleCombo(_outputCombo);
         _outputCombo.Location = new Point(24, 106);
@@ -247,7 +247,7 @@ public sealed class SettingsForm : Form
         {
             MessageBox.Show(this,
                 "“最终播放设备”和“桥接设备”不能是同一个设备。\n请把其中一个设为“自动”，或选择另一个端点。",
-                "CineBalance 观影音量平衡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "CineBalance 影音听感增强", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         DialogResult = DialogResult.OK;

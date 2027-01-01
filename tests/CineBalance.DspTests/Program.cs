@@ -165,6 +165,8 @@ internal static class Program
             Check(chain.Metrics.Frames == 0, "odd sample count ignored safely");
         }
 
+        _failures += FpsTests.Run();
+
         Console.WriteLine(_failures == 0 ? "ALL DSP TESTS PASSED" : $"{_failures} DSP TEST(S) FAILED");
         return _failures == 0 ? 0 : 1;
     }

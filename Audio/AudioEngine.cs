@@ -12,7 +12,7 @@ public enum EngineState
 }
 
 /// <summary>
-/// 影院模式引擎：桥接端点 loopback 采集 → EQ/压缩/响度平衡/限幅 → 环形缓冲 → 真实输出设备。
+/// 音频处理引擎：桥接端点 loopback 采集 → 所选模式的处理链（观影 / FPS 瞬态增强）→ 环形缓冲 → 真实输出设备。
 /// Start/Stop 由 UI 线程调用；采集回调只做就地 DSP 与写环，不分配（除极少数预先扩容）。
 /// </summary>
 public sealed class AudioEngine : IDisposable
@@ -22,7 +22,7 @@ public sealed class AudioEngine : IDisposable
     private WasapiRecorder? _recorder;
     private WasapiPlayer? _player;
     private AudioRingBuffer? _ring;
-    private AudioChain? _chain;
+    private IAudioProcessor? _chain;
 
     private EngineState _state = EngineState.Stopped;
     private volatile string? _faultMessage;
@@ -42,6 +42,7 @@ public sealed class AudioEngine : IDisposable
 
     public bool IsRunning => State == EngineState.Running;
 
+    public ProcessingMode Mode { get; private set; } = ProcessingMode.Movie;
     public string? BridgeName { get; private set; }
     public string? OutputName { get; private set; }
     public int CaptureLatencyMs { get; private set; }
@@ -63,7 +64,7 @@ public sealed class AudioEngine : IDisposable
         lock (_gate)
         {
             if (_state != EngineState.Stopped || _session != null)
-                throw new InvalidOperationException("影院模式已经在运行或尚未完全停止。");
+                throw new InvalidOperationException("音频处理已经在运行或尚未完全停止。");
 
             _faultMessage = null;
             _callbackErrors = 0;
@@ -76,14 +77,21 @@ public sealed class AudioEngine : IDisposable
                 // 1) 桥接：保存并切换系统默认播放设备、桥端点置 100%
                 session = BridgeManager.Enter(preferredOutputId, preferredBridgeId);
 
+                var normalized = settings.Normalized();
+                bool fps = normalized.Mode == ProcessingMode.Fps;
+                string modeName = fps ? "FPS 听声模式" : "影院模式";
+                int captureBufferMs = fps ? 10 : 20;
+                int outputLatencyMs = fps ? 20 : 40;
+                double highWaterSeconds = fps ? 0.06 : 0.20;
+
                 var fmt = WaveFormat.CreateIeeeFloatWaveFormat(AudioRingBuffer.SampleRate, AudioRingBuffer.Channels);
-                var ring = new AudioRingBuffer();
-                var chain = new AudioChain(settings.Normalized());
+                var ring = new AudioRingBuffer(0.60, highWaterSeconds);
+                IAudioProcessor chain = fps ? new FpsAudioChain(normalized) : new AudioChain(normalized);
 
                 // 2) 播放器先就绪（无数据时环形缓冲输出静音，不会结束）
                 player = new WasapiPlayerBuilder()
                     .WithDevice(session.OutputDevice)
-                    .WithLatency(40)
+                    .WithLatency(outputLatencyMs)
                     .Build();
                 player.Init(ring);
 
@@ -92,7 +100,7 @@ public sealed class AudioEngine : IDisposable
                     .WithDevice(session.BridgeDevice)
                     .WithLoopbackCapture()
                     .WithFormat(fmt)
-                    .WithBufferLength(20)
+                    .WithBufferLength(captureBufferMs)
                     .Build();
 
                 _session = session;
@@ -100,10 +108,11 @@ public sealed class AudioEngine : IDisposable
                 _chain = chain;
                 _player = player;
                 _recorder = recorder;
+                Mode = normalized.Mode;
                 BridgeName = session.BridgeName;
                 OutputName = session.OutputName;
-                // NAudio 的采集器在录音真正初始化前可能返回 0；界面先按配置的 20ms 缓冲显示，回调到来后再更新。
-                CaptureLatencyMs = recorder.LatencyMilliseconds > 0 ? recorder.LatencyMilliseconds : 20;
+                // NAudio 的采集器在录音真正初始化前可能返回 0；界面先按配置缓冲显示，回调到来后再更新。
+                CaptureLatencyMs = recorder.LatencyMilliseconds > 0 ? recorder.LatencyMilliseconds : captureBufferMs;
                 OutputLatencyMs = player.LatencyMilliseconds;
                 Volatile.Write(ref _latest, new AudioMetricsSnapshot(0, 0, 0, 0, 0, 0, false, 0));
 
@@ -116,11 +125,11 @@ public sealed class AudioEngine : IDisposable
                 player.Play();
                 recorder.StartRecording();
 
-                AppLog.Write($"影院模式已启动：采集={session.BridgeName}（{CaptureLatencyMs}ms） → 输出={session.OutputName}（{player.LatencyMilliseconds}ms），格式={recorder.WaveFormat}");
+                AppLog.Write($"{modeName}已启动：采集={session.BridgeName}（{CaptureLatencyMs}ms） → 输出={session.OutputName}（{player.LatencyMilliseconds}ms），格式={recorder.WaveFormat}");
             }
             catch (Exception ex)
             {
-                AppLog.Error("启动影院模式失败", ex);
+                AppLog.Error("启动音频处理失败", ex);
                 _intentionalStop = true;
                 _state = EngineState.Stopped;
                 _session = null;
@@ -148,7 +157,7 @@ public sealed class AudioEngine : IDisposable
                 }
 
                 if (ex is BridgeException) throw;
-                throw new BridgeException("启动影院模式失败：" + ex.GetBaseException().Message, ex);
+                throw new BridgeException("启动音频处理失败：" + ex.GetBaseException().Message, ex);
             }
         }
     }
@@ -208,12 +217,9 @@ public sealed class AudioEngine : IDisposable
     {
         try
         {
-            if (CaptureLatencyMs == 20)
-            {
-                int reported = _recorder?.LatencyMilliseconds ?? 0;
-                if (reported > 0) CaptureLatencyMs = reported;
-            }
-            AudioChain? chain;
+            int reported = _recorder?.LatencyMilliseconds ?? 0;
+            if (reported > 0) CaptureLatencyMs = reported;
+            IAudioProcessor? chain;
             AudioRingBuffer? ring;
             lock (_gate)
             {

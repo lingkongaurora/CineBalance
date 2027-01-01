@@ -1,6 +1,6 @@
 # 参与贡献
 
-感谢你愿意改进 CineBalance。这是一个以 Windows 桌面观影为场景的小型项目，欢迎 Issue、文档修正、测试补充和代码 PR。
+感谢你愿意改进 CineBalance。这是一个面向 Windows 桌面观影与 FPS 听声增强的小型开源项目，欢迎 Issue、文档修正、测试补充和代码 PR。
 
 ## 报告问题
 
@@ -27,8 +27,10 @@ dotnet run --project tests/CineBalance.DspTests/CineBalance.DspTests.csproj -c R
 
 - 界面文案与现有文档以简体中文为主；代码标识符使用英文。
 - 保持零网络访问、零麦克风访问、零音频落盘；不要引入遥测或自动更新。
-- 音频处理在采集回调线程上同步执行，`AudioChain.Process` 的热路径必须避免托管堆分配。
-- 修改 `AudioChain` 的压缩、响度平衡或限幅参数时，请在 PR 中说明听感/测量变化，并确保 `tests/CineBalance.DspTests` 全部通过。
+- 音频处理在采集回调线程上同步执行，`IAudioProcessor.Process` 的热路径（`AudioChain` 与 `FpsAudioChain`）必须避免新增托管堆分配。
+- 修改观影处理链的压缩、响度平衡或限幅参数，或修改 FPS 处理链的脚步/枪声检测、包络、增益与限幅时，请在 PR 中说明听感/测量变化，并确保 `tests/CineBalance.DspTests` 全部通过。
+- FPS 模式不得引入左右声道独立增益、声像移动、交叉馈送、混响或声道间缓冲错位；涉及时间常数或滤波器的改动必须同时验证 `FpsTests.cs` 中的双耳强度差（ILD）与到达时间差（ITD）用例。
+- 模式之间共享的只有音频设备与引擎；新增可调参数时请同时检查 `AppSettings.cs` 中的观影/FPS 独立存储、预设匹配与旧版 `settings.json` 兼容性。
 - 修改 `BridgeManager` / `AudioEngine` 时，必须保留故障、强制结束、正常停止下的默认设备与音量恢复路径，并说明你如何验证恢复成功。
 - 不提交 `bin/`、`obj/`、`dist/`、`release/` 等构建产物；发布包由维护者在版本标签上手动构建并上传到 Releases。
 - 尽量保持改动聚焦；UI 改动请附上 100% 缩放的截图。

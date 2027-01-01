@@ -43,7 +43,7 @@ internal static class Program
             try
             {
                 MessageBox.Show("发生意外错误：" + e.Exception.Message + "\n\n详情已写入日志。",
-                    "CineBalance 观影音量平衡", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    "CineBalance 影音听感增强", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             catch { }
         };
@@ -64,7 +64,7 @@ internal static class Program
         }
         if (!hasHandle)
         {
-            MessageBox.Show("CineBalance 已经在运行，请切换到已打开的窗口。", "CineBalance 观影音量平衡",
+            MessageBox.Show("CineBalance 已经在运行，请切换到已打开的窗口。", "CineBalance 影音听感增强",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -79,7 +79,7 @@ internal static class Program
                 {
                     MessageBox.Show(
                         "检测到上次异常退出后残留的音频设置，但自动恢复未完全成功。\n请打开 Windows“声音设置”，确认默认播放设备已改回你正在使用的扬声器或耳机。",
-                        "CineBalance 观影音量平衡", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        "CineBalance 影音听感增强", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             catch (Exception ex)
