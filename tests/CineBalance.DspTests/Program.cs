@@ -166,6 +166,7 @@ internal static class Program
         }
 
         _failures += FpsTests.Run();
+        _failures += AwarenessTests.Run();
 
         Console.WriteLine(_failures == 0 ? "ALL DSP TESTS PASSED" : $"{_failures} DSP TEST(S) FAILED");
         return _failures == 0 ? 0 : 1;

@@ -11,7 +11,7 @@
     <RootNamespace>CineBalance</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.2.0</Version>
+    <Version>1.2.1</Version>
     <Product>CineBalance 影音听感增强</Product>
     <AssemblyTitle>CineBalance 影音听感增强</AssemblyTitle>
     <Company>CineBalance</Company>

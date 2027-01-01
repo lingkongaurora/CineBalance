@@ -32,6 +32,10 @@ public sealed class MainForm : Form
     private readonly RoundPanel _eventsCard = new();
     private readonly RadarPreviewControl _radarPreview = new();
     private readonly EventListControl _eventList = new();
+    private readonly ToggleSwitch _awarenessToggle = new();
+    private readonly Label _lblAwarenessState = new();
+    private Label _lblAwarenessNote = new();
+    private Label _lblEventsCaption = new();
     private readonly ToggleSwitch _overlayToggle = new();
     private readonly ModernButton _awarenessSettingsButton = new();
     private readonly Label _lblVersion = new();
@@ -79,7 +83,7 @@ public sealed class MainForm : Form
         _overlay = new OverlayForm(_settings)
         {
             EventsProvider = () => _engine.GetAwarenessEvents(),
-            IsListeningProvider = () => !_busy && _engine.State == EngineState.Running && _settings.Mode == ProcessingMode.Fps
+            IsListeningProvider = () => !_busy && _settings.AwarenessEnabled && _engine.State == EngineState.Running && _settings.Mode == ProcessingMode.Fps
         };
         WireEvents();
         LoadControlsFromSettings();
@@ -141,7 +145,7 @@ public sealed class MainForm : Form
         Controls.Add(iconBox);
 
         Controls.Add(MakeLabel("CineBalance 影音听感增强", Theme.FontH2, Theme.TextPrimary, Theme.Background, new Point(72, 13)));
-        Controls.Add(MakeLabel("电影对白增强 · FPS 听声 + 声场雷达 · 峰值保护", Theme.FontSmall, Theme.TextSecondary, Theme.Background, new Point(72, 38)));
+        Controls.Add(MakeLabel("电影对白增强 · FPS 听声 · 可选声场态势 · 峰值保护", Theme.FontSmall, Theme.TextSecondary, Theme.Background, new Point(72, 38)));
 
         _helpButton.Text = "使用帮助";
         _helpButton.Filled = false;
@@ -174,7 +178,7 @@ public sealed class MainForm : Form
 
         Controls.Add(MakeLabel("模式", Theme.FontSmall, Theme.TextMuted, Theme.Background, new Point(486, 80), new Size(40, 34), ContentAlignment.MiddleRight));
         ConfigureModeButton(_movieModeButton, "观影模式", new Point(532, 78));
-        ConfigureModeButton(_fpsModeButton, "FPS 模式", new Point(638, 78));
+        ConfigureModeButton(_fpsModeButton, "FPS 听声", new Point(638, 78));
         Controls.Add(_movieModeButton);
         Controls.Add(_fpsModeButton);
 
@@ -325,32 +329,49 @@ public sealed class MainForm : Form
         _radarCard.Controls.Add(MakeLabel("声场态势", Theme.FontH2, Theme.TextPrimary, Theme.Card, new Point(16, 12)));
         _radarCard.Controls.Add(MakeLabel("FPS 态势感知", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(160, 14), new Size(124, 22), ContentAlignment.MiddleRight));
         _radarPreview.BackColor = Theme.Card;
-        _radarPreview.Location = new Point(12, 38);
-        _radarPreview.Size = new Size(276, 196);
+        _radarPreview.Location = new Point(12, 36);
+        _radarPreview.Size = new Size(276, 140);
         _radarCard.Controls.Add(_radarPreview);
 
-        _overlayToggle.Text = "游戏覆盖层";
-        _overlayToggle.Font = Theme.FontSmall;
-        _overlayToggle.BackColor = Theme.Card;
-        _overlayToggle.Location = new Point(16, 240);
-        _overlayToggle.Size = new Size(158, 28);
-        _radarCard.Controls.Add(_overlayToggle);
+        _awarenessToggle.Text = "声场态势";
+        _awarenessToggle.Font = Theme.FontSmall;
+        _awarenessToggle.BackColor = Theme.Card;
+        _awarenessToggle.Location = new Point(16, 180);
+        _awarenessToggle.Size = new Size(158, 28);
+        _radarCard.Controls.Add(_awarenessToggle);
 
         _awarenessSettingsButton.Text = "态势设置";
         _awarenessSettingsButton.Filled = false;
         _awarenessSettingsButton.Font = Theme.FontSmall;
         _awarenessSettingsButton.BackColor = Theme.Card;
         _awarenessSettingsButton.CornerRadius = 8;
-        _awarenessSettingsButton.Location = new Point(186, 238);
+        _awarenessSettingsButton.Location = new Point(186, 178);
         _awarenessSettingsButton.Size = new Size(98, 30);
         _radarCard.Controls.Add(_awarenessSettingsButton);
+
+        _overlayToggle.Text = "透明覆盖层";
+        _overlayToggle.Font = Theme.FontSmall;
+        _overlayToggle.BackColor = Theme.Card;
+        _overlayToggle.Location = new Point(16, 210);
+        _overlayToggle.Size = new Size(144, 26);
+        _radarCard.Controls.Add(_overlayToggle);
+
+        ConfigureValueLabel(_lblAwarenessState, Theme.FontTiny, Theme.TextMuted, new Rectangle(162, 212, 122, 22), ContentAlignment.MiddleRight);
+        _lblAwarenessState.BackColor = Theme.Card;
+        _lblAwarenessState.Text = "已关闭";
+        _radarCard.Controls.Add(_lblAwarenessState);
+
+        _lblAwarenessNote = MakeLabel("关闭时只保留听声增强，不运行识别。", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(16, 240), new Size(268, 32));
+        _lblAwarenessNote.TextAlign = ContentAlignment.TopLeft;
+        _radarCard.Controls.Add(_lblAwarenessNote);
         Controls.Add(_radarCard);
 
         _eventsCard.Location = new Point(998, 446);
         _eventsCard.Size = new Size(300, 200);
         _eventsCard.BackColor = Theme.Card;
         _eventsCard.Controls.Add(MakeLabel("最近识别", Theme.FontH2, Theme.TextPrimary, Theme.Card, new Point(16, 12)));
-        _eventsCard.Controls.Add(MakeLabel("最新 3 条 · 实时刷新", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(146, 14), new Size(138, 22), ContentAlignment.MiddleRight));
+        _lblEventsCaption = MakeLabel("态势关闭", Theme.FontTiny, Theme.TextMuted, Theme.Card, new Point(146, 14), new Size(138, 22), ContentAlignment.MiddleRight);
+        _eventsCard.Controls.Add(_lblEventsCaption);
         _eventList.BackColor = Theme.Card;
         _eventList.Location = new Point(12, 38);
         _eventList.Size = new Size(276, 154);
@@ -362,7 +383,7 @@ public sealed class MainForm : Form
         Controls.Add(_lblFooterHint);
         ConfigureValueLabel(_lblVersion, Theme.FontTiny, Theme.TextMuted, new Rectangle(850, 658, 132, 22), ContentAlignment.MiddleRight);
         _lblVersion.BackColor = Theme.Background;
-        _lblVersion.Text = "CineBalance v1.2.0";
+        _lblVersion.Text = "CineBalance v1.2.1";
         Controls.Add(_lblVersion);
     }
 
@@ -420,6 +441,7 @@ public sealed class MainForm : Form
         _movieModeButton.Click += (s, e) => SwitchMode(ProcessingMode.Movie);
         _fpsModeButton.Click += (s, e) => SwitchMode(ProcessingMode.Fps);
         _bypassToggle.CheckedChanged += OnBypassChanged;
+        _awarenessToggle.CheckedChanged += OnAwarenessToggleChanged;
         _overlayToggle.CheckedChanged += OnOverlayToggleChanged;
         _awarenessSettingsButton.Click += OnAwarenessSettingsClicked;
 
@@ -435,8 +457,9 @@ public sealed class MainForm : Form
         _tips.ShowAlways = true;
         _tips.SetToolTip(_helpButton, "查看使用说明、原理与常见问题。");
         _tips.SetToolTip(_bypassToggle, "临时旁路全部音效处理，直接播放原始声音，方便 A/B 对比。");
-        _tips.SetToolTip(_overlayToggle, "FPS 运行中显示置顶、鼠标穿透的 3D 声场覆盖层。");
-        _tips.SetToolTip(_awarenessSettingsButton, "调整识别灵敏度、覆盖层透明度、大小和位置。");
+        _tips.SetToolTip(_awarenessToggle, "声场态势独立总开关：关闭后只保留 FPS 听声增强，不运行识别，也不显示雷达与覆盖层。");
+        _tips.SetToolTip(_overlayToggle, "仅在声场态势开启后有效：显示置顶、鼠标穿透的 3D 声场覆盖层；检测到全屏游戏会自动隐藏暂停。");
+        _tips.SetToolTip(_awarenessSettingsButton, "独立开关声场态势，调整识别灵敏度、覆盖层透明度、大小和位置。");
     }
 
     // ------------------------------------------------------------------ 设置与预设
@@ -471,7 +494,7 @@ public sealed class MainForm : Form
         LoadControlsFromSettings();
         UpdateUiState();
         DebounceSave();
-        AppLog.Write(mode == ProcessingMode.Fps ? "切换工作模式：FPS 模式（听声 + 态势）" : "切换工作模式：观影模式");
+        AppLog.Write(mode == ProcessingMode.Fps ? "切换工作模式：FPS 听声（态势为独立开关）" : "切换工作模式：观影模式");
     }
 
     private void ResetCurrentPreset()
@@ -487,23 +510,23 @@ public sealed class MainForm : Form
         if (fps)
         {
             _lblHeroTitle.Text = "听清脚步，看清方向";
-            _lblHeroSubtitle.Text = "放大轻声脚步与远处枪声的短促瞬态，并在同一路原始采集上生成 3D 声场态势；左右声道同增益，保留原始方向线索。";
+            _lblHeroSubtitle.Text = "放大轻声脚步与远处枪声的短促瞬态；声场态势为独立开关，默认关闭，可随时单独开启或关掉。";
             _strengthRow.Title = "脚步增强";
             _clarityRow.Title = "远处枪声增强";
             _lblGainCaption.Text = "瞬态增益";
             _lblTips.Text =
                 "• 放大轻声脚步、落地与远处枪声的短促瞬态。\n" +
-                "• 原始采集同步送入识别器：右侧显示 3D 声场与事件。\n" +
-                "• 左右声道同增益同延迟，保留方向线索（建议戴耳机）。\n" +
-                "• 识别不读语义：闷响可能被当作脚步；只估计左右，不判断前后。\n" +
+                "• 声场态势为独立开关，默认关闭；关闭时只做听声增强。\n" +
+                "• 开启后识别原始采集并在右侧显示 3D 声场与事件。\n" +
+                "• 方向同增益同延迟（建议戴耳机）；只估计左右，不读语义。\n" +
                 "• 纯本地处理：不录音、不联网、不注入游戏。";
-            _lblTipsFooter.Text = "提示：FPS 延迟约 0.04–0.08 秒；覆盖层需无边框窗口。";
-            _lblFooterHint.Text = "提示：游戏与语音软件都应使用系统默认输出；覆盖层置顶、鼠标穿透；独占全屏请改用无边框窗口。";
+            _lblTipsFooter.Text = "提示：FPS 延迟约 0.04–0.08 秒；识别有误报可能。";
+            _lblFooterHint.Text = "提示：游戏与语音软件应使用系统默认输出；声场态势默认关闭；覆盖层检测到全屏游戏会自动暂停，窗口化时显示。";
             _startButton.Text = "开始 FPS 模式";
             _tips.SetToolTip(_startButton, "启动/停止 FPS 模式（听声增强 + 态势识别与覆盖层）。开始时系统默认播放设备会临时切换到桥接设备，停止时自动恢复。");
             _tips.SetToolTip(_settingsButton, "手动指定最终播放设备与桥接设备（下次启动当前模式时生效）。");
             _tips.SetToolTip(_movieModeButton, "电影/剧集：动态平衡对白与爆炸，改善忽大忽小。");
-            _tips.SetToolTip(_fpsModeButton, "FPS 游戏：听声增强 + 3D 声场识别 + 透明覆盖层；需先停止当前模式才能切换。");
+            _tips.SetToolTip(_fpsModeButton, "FPS 游戏：听声增强 + 可选声场态势（独立开关）；需先停止当前模式才能切换。");
             SetRowTip(_strengthRow, "越高，越能把轻声脚步、落地等低频瞬态从底噪中抬出来。双击滑块恢复推荐值。");
             SetRowTip(_clarityRow, "越高，越能把远处枪声、换弹、金属撞击等高频瞬态抬出来。双击滑块恢复推荐值。");
             SetRowTip(_volumeRow, "在处理后的声音上整体增减音量。建议先用较小音量试听。");
@@ -533,7 +556,7 @@ public sealed class MainForm : Form
             _tips.SetToolTip(_startButton, "启动/停止影院模式。开始时系统默认播放设备会临时切换到桥接设备，停止时自动恢复。");
             _tips.SetToolTip(_settingsButton, "手动指定最终播放设备与桥接设备（下次启动当前模式时生效）。");
             _tips.SetToolTip(_movieModeButton, "电影/剧集：动态平衡对白与爆炸，改善忽大忽小。");
-            _tips.SetToolTip(_fpsModeButton, "FPS 游戏：听声增强 + 3D 声场识别 + 透明覆盖层；需先停止当前模式才能切换。");
+            _tips.SetToolTip(_fpsModeButton, "FPS 游戏：听声增强 + 可选声场态势（独立开关）；需先停止当前模式才能切换。");
             SetRowTip(_strengthRow, "越高，轻声对白抬得越多，大场面压得越紧。双击滑块可恢复推荐值。");
             SetRowTip(_clarityRow, "提升人声临场感频段，让台词更靠前。");
             SetRowTip(_volumeRow, "在处理后的声音上整体增减音量；深夜观看可适当调低。");
@@ -584,13 +607,75 @@ public sealed class MainForm : Form
     private void UpdateAwarenessControls()
     {
         _syncingUi = true;
+        _awarenessToggle.Checked = _settings.AwarenessEnabled;
         _overlayToggle.Checked = _settings.OverlayEnabled;
         _syncingUi = false;
+        _radarPreview.SetAwarenessState(_settings.AwarenessEnabled);
+        _eventList.SetAwarenessState(_settings.AwarenessEnabled);
+        _lblEventsCaption.Text = _settings.AwarenessEnabled ? "最新 3 条 · 实时刷新" : "态势关闭";
         var th = AppSettings.ThresholdsForSensitivity(_settings.AwarenessSensitivity);
         string level = _settings.AwarenessSensitivity switch { 0 => "稳健", 2 => "灵敏", _ => "均衡" };
         _tips.SetToolTip(_settingsButton, "手动指定最终播放设备与桥接设备（下次启动当前模式时生效）。");
         _tips.SetToolTip(_awarenessSettingsButton,
-            $"识别灵敏度：{level}（脚步阈值 {th.Step:0.00} / 枪声阈值 {th.Gun:0.00}）。\n点击调整灵敏度、覆盖层透明度、大小与位置。");
+            $"声场态势总开关：{(_settings.AwarenessEnabled ? "开" : "关")}；识别灵敏度：{level}（脚步阈值 {th.Step:0.00} / 枪声阈值 {th.Gun:0.00}）。\n点击调整独立开关、灵敏度、覆盖层透明度、大小与位置。");
+        RefreshAwarenessStatus();
+    }
+
+    /// <summary>刷新第三列的态势状态（不重建控件、不做昂贵绘制，适合在 80ms 定时器中调用）。</summary>
+    private void RefreshAwarenessStatus()
+    {
+        if (IsDisposed || Disposing) return;
+        bool master = _settings.AwarenessEnabled;
+        bool fps = _settings.Mode == ProcessingMode.Fps;
+        bool running = _engine.State == EngineState.Running && fps;
+        string text;
+        Color color;
+        string note;
+        if (!master)
+        {
+            text = "已关闭";
+            color = Theme.TextMuted;
+            note = "关闭时只保留听声增强，不运行识别。";
+        }
+        else if (!running)
+        {
+            text = "已启用";
+            color = Theme.AccentBlue;
+            note = "开始 FPS 听声后运行识别并显示雷达。";
+        }
+        else if (!_settings.OverlayEnabled)
+        {
+            text = "识别中";
+            color = Theme.Accent;
+            note = "透明覆盖层已关闭；识别仅在内存中运行。";
+        }
+        else if (_overlay.Suspended)
+        {
+            text = "全屏暂停";
+            color = Theme.Amber;
+            note = "检测到全屏游戏/视频：覆盖层已自动隐藏，切回窗口化自动恢复。";
+        }
+        else
+        {
+            text = "运行中";
+            color = Theme.Accent;
+            note = "覆盖层只在窗口化时显示；全屏游戏自动隐藏，不抢焦点。";
+        }
+        if (_lblAwarenessState.Text != text) _lblAwarenessState.Text = text;
+        if (_lblAwarenessState.ForeColor != color) _lblAwarenessState.ForeColor = color;
+        if (_lblAwarenessNote.Text != note) _lblAwarenessNote.Text = note;
+    }
+
+    private void OnAwarenessToggleChanged(object? sender, EventArgs e)
+    {
+        if (_syncingUi) return;
+        _settings.AwarenessEnabled = _awarenessToggle.Checked;
+        DebounceSave();
+        if (!_settings.AwarenessEnabled) ClearAwarenessView();
+        PushLiveSettings();
+        UpdateAwarenessControls();
+        UpdateUiState();
+        AppLog.Write(_settings.AwarenessEnabled ? "声场态势：开启" : "声场态势：关闭（仅保留听声增强）");
     }
 
     private void OnOverlayToggleChanged(object? sender, EventArgs e)
@@ -598,7 +683,8 @@ public sealed class MainForm : Form
         if (_syncingUi) return;
         _settings.OverlayEnabled = _overlayToggle.Checked;
         DebounceSave();
-        SyncOverlayVisibility();
+        UpdateAwarenessControls();
+        UpdateUiState();
         AppLog.Write(_overlayToggle.Checked ? "游戏覆盖层：开启" : "游戏覆盖层：关闭");
     }
 
@@ -612,9 +698,9 @@ public sealed class MainForm : Form
         UpdateAwarenessControls();
         PushLiveSettings();
         try { _overlay.ApplySettings(); } catch (Exception ex) { AppLog.Error("更新覆盖层设置失败", ex); }
-        SyncOverlayVisibility();
+        UpdateUiState();
         _overlay.RefreshNow();
-        AppLog.Write($"态势设置已更新：灵敏度={_settings.AwarenessSensitivity}，覆盖层={( _settings.OverlayEnabled ? "开" : "关")}，透明度={_settings.OverlayOpacityPercent}%，大小={_settings.OverlaySize}，角落={_settings.OverlayCorner}");
+        AppLog.Write($"态势设置已更新：态势={(_settings.AwarenessEnabled ? "开" : "关")}，灵敏度={_settings.AwarenessSensitivity}，覆盖层={(_settings.OverlayEnabled ? "开" : "关")}，透明度={_settings.OverlayOpacityPercent}%，大小={_settings.OverlaySize}，角落={_settings.OverlayCorner}");
     }
 
     private void SyncOverlayVisibility()
@@ -622,6 +708,7 @@ public sealed class MainForm : Form
         if (IsDisposed || Disposing) return;
         bool show = !_busy
                     && _settings.Mode == ProcessingMode.Fps
+                    && _settings.AwarenessEnabled
                     && _settings.OverlayEnabled
                     && _engine.State == EngineState.Running;
         try
@@ -802,7 +889,9 @@ public sealed class MainForm : Form
 
         SaveSettingsNow();
         var processor = _settings.ToProcessor(false);
-        string modeLabel = processor.Mode == ProcessingMode.Fps ? "FPS 听声 + 态势模式" : "影院模式";
+        string modeLabel = processor.Mode == ProcessingMode.Fps
+            ? (processor.AwarenessEnabled ? "FPS 听声 + 态势模式" : "FPS 听声模式")
+            : "影院模式";
         string? outputId = _settings.PreferredOutputId;
         string? bridgeId = _settings.PreferredBridgeId;
         _meterIn.Reset();
@@ -880,7 +969,7 @@ public sealed class MainForm : Form
         if (_engine.State == EngineState.Running)
         {
             UpdateLiveMetrics();
-            if (_settings.Mode == ProcessingMode.Fps)
+            if (_settings.Mode == ProcessingMode.Fps && _settings.AwarenessEnabled)
             {
                 var events = _engine.GetAwarenessEvents();
                 long now = Environment.TickCount64;
@@ -888,6 +977,7 @@ public sealed class MainForm : Form
                 _eventList.SetFrame(events, now);
             }
         }
+        RefreshAwarenessStatus();
     }
 
     private async Task HandleFaultAsync(string message)
@@ -924,7 +1014,8 @@ public sealed class MainForm : Form
             row.Slider.Enabled = editing;
         }
         _bypassToggle.Enabled = running && !_busy;
-        _overlayToggle.Enabled = fps && editing;
+        _awarenessToggle.Enabled = fps && editing;
+        _overlayToggle.Enabled = fps && editing && _settings.AwarenessEnabled;
         _awarenessSettingsButton.Enabled = fps && editing;
 
         if (_busy)
@@ -947,7 +1038,9 @@ public sealed class MainForm : Form
         if (_busy)
             _statusBadge.SetState(_busyText, Theme.Amber);
         else if (running)
-            _statusBadge.SetState(fps ? "FPS 态势运行中" : "影院模式运行中", Theme.Accent);
+            _statusBadge.SetState(fps
+                ? (_settings.AwarenessEnabled ? "FPS 听声 + 态势运行中" : "FPS 听声运行中")
+                : "影院模式运行中", Theme.Accent);
         else if (_engine.State == EngineState.Faulted)
             _statusBadge.SetState("音频已中断", Theme.Danger);
         else

@@ -54,9 +54,13 @@ public sealed class AppSettings
     public int SelectedPreset { get; set; } = Presets.StandardIndex;
     public int FpsSelectedPreset { get; set; } = FpsPresets.StandardIndex;
 
-    // ---- FPS 声场态势（与听声增强共用同一路回环采集）----
-    /// <summary>识别灵敏度：0=稳健（少误报），1=均衡，2=灵敏（轻声更易触发）。</summary>
-    public int AwarenessSensitivity { get; set; } = 1;
+    // ---- FPS 声场态势（独立功能，与听声增强共用同一路回环采集）----
+    /// <summary>声场态势总开关：默认关闭；不改变 FPS 听声增强本身。</summary>
+    public bool AwarenessEnabled { get; set; } = false;
+    /// <summary>识别阈值/门控策略版本，用于把旧版本默认“均衡”迁移到更保守的默认值。</summary>
+    public int AwarenessPolicyVersion { get; set; } = 2;
+    /// <summary>识别灵敏度：0=稳健（默认，少误报），1=均衡，2=灵敏（轻声更易触发）。</summary>
+    public int AwarenessSensitivity { get; set; } = 0;
     public bool OverlayEnabled { get; set; } = true;
     public int OverlayOpacityPercent { get; set; } = 90;
     public int OverlaySize { get; set; } = 420;
@@ -67,14 +71,22 @@ public sealed class AppSettings
     {
         return sensitivity switch
         {
-            0 => (0.74, 0.80),
+            // 配合多帧确认与冷却后，用《三角洲行动》真实回放 + CC0 合成场景联合校准：
+            // 稳健优先压低误报；均衡在保持高枪声召回的同时提高短促轻声脚步召回；灵敏进一步降低门槛。
+            0 => (0.60, 0.76),
             2 => (0.46, 0.54),
-            _ => (0.62, 0.68)
+            _ => (0.56, 0.68)
         };
     }
 
     public void NormalizeAwareness()
     {
+        if (AwarenessPolicyVersion < 2)
+        {
+            // v1.2.0 及更早版本默认“均衡”，是误报投诉较多的配置；升级时一次性迁移到保守默认。
+            AwarenessPolicyVersion = 2;
+            AwarenessSensitivity = 0;
+        }
         AwarenessSensitivity = Math.Clamp(AwarenessSensitivity, 0, 2);
         OverlayOpacityPercent = Math.Clamp(OverlayOpacityPercent, 35, 100);
         OverlaySize = Math.Clamp(OverlaySize, 280, 560);
@@ -90,9 +102,21 @@ public sealed class AppSettings
         {
             if (File.Exists(AppPaths.SettingsPath))
             {
-                var loaded = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsPath));
+                string json = File.ReadAllText(AppPaths.SettingsPath);
+                var loaded = JsonSerializer.Deserialize<AppSettings>(json);
                 if (loaded != null)
                 {
+                    // 新增字段在旧 JSON 中不存在时，System.Text.Json 会保留属性初始值；
+                    // 因此单独检查旧配置是否带策略版本，确保旧版默认灵敏度能迁移。
+                    bool hasPolicyVersion = false;
+                    try
+                    {
+                        using var doc = JsonDocument.Parse(json);
+                        hasPolicyVersion = doc.RootElement.ValueKind == JsonValueKind.Object
+                                           && doc.RootElement.TryGetProperty(nameof(AwarenessPolicyVersion), out _);
+                    }
+                    catch { }
+                    if (!hasPolicyVersion) loaded.AwarenessPolicyVersion = 0;
                     if (!Enum.IsDefined(loaded.Mode)) loaded.Mode = ProcessingMode.Movie;
                     loaded.Strength = Math.Clamp(loaded.Strength, 0.0, 1.0);
                     loaded.Clarity = Math.Clamp(loaded.Clarity, 0.0, 1.0);
@@ -137,6 +161,7 @@ public sealed class AppSettings
         return new ProcessorSettings
         {
             Mode = Mode,
+            AwarenessEnabled = Mode == ProcessingMode.Fps && AwarenessEnabled,
             Strength = Strength,
             Clarity = Clarity,
             VolumeDb = Mode == ProcessingMode.Fps ? FpsVolumeDb : VolumeDb,

@@ -22,14 +22,23 @@ public sealed class SoundEvent
     public SoundEvent Clone() => (SoundEvent)MemberwiseClone();
 }
 
-/// <summary>概率平滑与事件状态机：与 Python detect() 相同参数、同一触发/结束规则。</summary>
+/// <summary>
+/// 概率平滑与事件状态机。为压低误报，实时界面比离线评估更保守：
+/// 必须连续多帧超过阈值才确认事件，同帧只允许最可信的一类，事件结束后有冷却时间。
+/// </summary>
 public sealed class SoundDetector
 {
     private const double Alpha = 0.45;
+    private const int StepConfirmFrames = 3;   // 约 32 ms 的连续证据，过滤单帧尖峰
+    private const int GunConfirmFrames = 2;    // 约 21 ms，兼顾枪声更短的持续时间
+    private const double StepCooldownSeconds = 0.14;
+    private const double GunCooldownSeconds = 0.09;
     private double _thrStep = 0.62, _thrGun = 0.68;
     private readonly double[] _smooth = new double[3];
     private bool _hasSmooth;
     private readonly ActiveState?[] _active = new ActiveState?[3];
+    private readonly CandidateState?[] _candidate = new CandidateState?[3];
+    private readonly double[] _cooldownUntil = new double[3];
     private int _nextId = 1;
 
     private sealed class ActiveState
@@ -41,13 +50,29 @@ public sealed class SoundDetector
         public double Pan;
     }
 
+    private sealed class CandidateState
+    {
+        public int Count;
+        public double StartTime;
+        public long StartTick;
+        public double LastTime;
+        public double PeakProb;
+        public double PeakDb = -100;
+        public double Pan;
+    }
+
     public event Action<SoundEvent>? Started;
     public event Action<SoundEvent>? Updated;
     public event Action<SoundEvent>? Completed;
 
     public void Reset()
     {
-        _hasSmooth = false; Array.Clear(_smooth); _active[0] = _active[1] = _active[2] = null; _nextId = 1;
+        _hasSmooth = false;
+        Array.Clear(_smooth);
+        Array.Clear(_active);
+        Array.Clear(_candidate);
+        Array.Clear(_cooldownUntil);
+        _nextId = 1;
     }
 
     public void SetThresholds(double step, double gun) { _thrStep = step; _thrGun = gun; }
@@ -66,29 +91,74 @@ public sealed class SoundDetector
 
         double t = (frameIndex * FeatureExtractor.Hop + FeatureExtractor.Win / 2.0) / FeatureExtractor.SampleRate;
         long tick = Environment.TickCount64;
-        StepClass(1, _thrStep, frame, t, tick);
-        StepClass(2, _thrGun, frame, t, tick);
+
+        // 同一帧只允许最可信的一类进入候选，避免同一声响同时报“脚步”和“枪声”。
+        double stepMargin = _smooth[1] - _thrStep;
+        double gunMargin = _smooth[2] - _thrGun;
+        bool stepQualifies = stepMargin > 0 && _smooth[1] > _smooth[0] + 0.12;
+        bool gunQualifies = gunMargin > 0 && _smooth[2] > _smooth[0] + 0.12;
+        int winner = 0;
+        if (stepQualifies || gunQualifies)
+        {
+            if (stepQualifies && gunQualifies) winner = stepMargin >= gunMargin ? 1 : 2;
+            else winner = stepQualifies ? 1 : 2;
+        }
+
+        StepClass(1, _thrStep, frame, t, tick, winner == 1, StepConfirmFrames, StepCooldownSeconds);
+        StepClass(2, _thrGun, frame, t, tick, winner == 2, GunConfirmFrames, GunCooldownSeconds);
     }
 
-    private void StepClass(int c, double thr, FrameRecord frame, double t, long tick)
+    private void StepClass(int c, double thr, FrameRecord frame, double t, long tick, bool eligible, int confirmFrames, double cooldownSeconds)
     {
         double pv = _smooth[c];
         var st = _active[c];
         if (st == null)
         {
-            if (pv > thr && pv > _smooth[0] + 0.12)
+            if (!eligible)
             {
-                double openPan = PanFromIld(frame.IldDb);
-                var ev = new SoundEvent
-                {
-                    Id = _nextId++, Label = c == 2 ? "gunshot" : "footstep",
-                    StartTime = t, LastTime = t, Active = true, CreatedTick = tick,
-                    Confidence = pv, PeakDb = frame.LevelDb, Pan = openPan
-                };
-                st = new ActiveState { Event = ev, PeakProb = pv, PeakDb = frame.LevelDb, Pan = openPan };
-                _active[c] = st;
-                Started?.Invoke(ev.Clone());
+                _candidate[c] = null;
+                return;
             }
+            if (t < _cooldownUntil[c]) return;
+            // 一次只展示一个活动事件；另一类仍在活动时，不让新事件叠上来造成连续刷屏。
+            if (_active[c == 2 ? 1 : 2] != null)
+            {
+                _candidate[c] = null;
+                return;
+            }
+
+            double framePan = PanFromIld(frame.IldDb);
+            var cand = _candidate[c];
+            if (cand == null)
+            {
+                cand = new CandidateState
+                {
+                    StartTime = t, StartTick = tick, LastTime = t,
+                    PeakProb = pv, PeakDb = frame.LevelDb, Pan = framePan
+                };
+                _candidate[c] = cand;
+            }
+            cand.Count++;
+            cand.LastTime = t;
+            if (pv > cand.PeakProb) cand.PeakProb = pv;
+            if (frame.LevelDb > cand.PeakDb)
+            {
+                cand.PeakDb = frame.LevelDb;
+                cand.Pan = framePan;
+            }
+            if (cand.Count < confirmFrames) return;
+
+            _candidate[c] = null;
+            var ev = new SoundEvent
+            {
+                Id = _nextId++, Label = c == 2 ? "gunshot" : "footstep",
+                StartTime = cand.StartTime, LastTime = t, Active = true, CreatedTick = cand.StartTick,
+                Confidence = cand.PeakProb, PeakDb = cand.PeakDb, Pan = cand.Pan
+            };
+            st = new ActiveState { Event = ev, PeakProb = cand.PeakProb, PeakDb = cand.PeakDb, Pan = cand.Pan };
+            _active[c] = st;
+            _candidate[c == 2 ? 1 : 2] = null;
+            Started?.Invoke(ev.Clone());
             return;
         }
         var e = st.Event;
@@ -111,6 +181,7 @@ public sealed class SoundDetector
             {
                 e.Active = false; e.EndTime = t; e.LastTime = t;
                 _active[c] = null;
+                _cooldownUntil[c] = t + cooldownSeconds;
                 Completed?.Invoke(e.Clone());
                 return;
             }

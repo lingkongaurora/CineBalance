@@ -13,6 +13,9 @@ public sealed record ProcessorSettings
     /// <summary>当前处理模式。</summary>
     public ProcessingMode Mode { get; init; } = ProcessingMode.Movie;
 
+    /// <summary>FPS 模式下的声场态势总开关；关闭时不运行识别器，不影响听声增强链。</summary>
+    public bool AwarenessEnabled { get; init; }
+
     /// <summary>平衡强度 0..1，决定压缩比与响度校正力度。</summary>
     public double Strength { get; init; } = 0.68;
 

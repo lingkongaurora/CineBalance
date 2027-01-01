@@ -9,6 +9,7 @@ internal sealed class EventListControl : Control
 {
     private List<SoundEvent> _events = new();
     private long _nowTick;
+    private bool _awarenessOn = true;
     private static readonly Font FontTitle = new("Microsoft YaHei UI", 9.4F, FontStyle.Bold);
     private static readonly Font FontSub = new("Microsoft YaHei UI", 8.2F, FontStyle.Regular);
     private static readonly Font FontGlyph = new("Microsoft YaHei UI", 8.6F, FontStyle.Bold);
@@ -22,6 +23,7 @@ internal sealed class EventListControl : Control
         TabStop = false;
     }
     public void SetFrame(List<SoundEvent> events, long nowTick) { _events = events; _nowTick = nowTick; Invalidate(); }
+    public void SetAwarenessState(bool on) { if (_awarenessOn != on) { _awarenessOn = on; Invalidate(); } }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -34,7 +36,10 @@ internal sealed class EventListControl : Control
         {
             using var eb = new SolidBrush(Theme.TextMuted);
             using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            g.DrawString("开始监听后，识别事件会显示在这里", FontEmpty, eb, ClientRectangle, sf);
+            string emptyText = _awarenessOn
+                ? "开始监听后，识别事件会显示在这里"
+                : "声场态势已关闭\n用上方“声场态势”开关单独开启";
+            g.DrawString(emptyText, FontEmpty, eb, ClientRectangle, sf);
             return;
         }
         int rowH = 39, gap = 5, y = 2;

@@ -24,6 +24,8 @@ public sealed class AudioEngine : IDisposable
     private AudioRingBuffer? _ring;
     private IAudioProcessor? _chain;
     private SoundPipeline? _pipeline;
+    private volatile bool _awarenessEnabled;
+    private bool _awarenessResetPending;
     private readonly AwarenessFeed _feed = new();
     private static readonly Lazy<MlpModel> SharedModel = new(MlpModel.LoadEmbedded, LazyThreadSafetyMode.ExecutionAndPublication);
 
@@ -45,6 +47,7 @@ public sealed class AudioEngine : IDisposable
     public AudioMetricsSnapshot LatestMetrics => Volatile.Read(ref _latest);
 
     public bool IsRunning => State == EngineState.Running;
+    public bool AwarenessActive { get { lock (_gate) return _awarenessEnabled && _pipeline != null && _state == EngineState.Running; } }
 
     public ProcessingMode Mode { get; private set; } = ProcessingMode.Movie;
     public string? BridgeName { get; private set; }
@@ -102,6 +105,8 @@ public sealed class AudioEngine : IDisposable
                     awareness.Updated += _feed.Upsert;
                     awareness.Completed += _feed.Upsert;
                 }
+                _awarenessEnabled = fps && normalized.AwarenessEnabled;
+                _awarenessResetPending = false;
 
                 // 2) 播放器先就绪（无数据时环形缓冲输出静音，不会结束）
                 player = new WasapiPlayerBuilder()
@@ -152,6 +157,8 @@ public sealed class AudioEngine : IDisposable
                 _ring = null;
                 _chain = null;
                 _pipeline = null;
+                _awarenessEnabled = false;
+                _awarenessResetPending = false;
                 _player = null;
                 _recorder = null;
                 _feed.Clear();
@@ -203,6 +210,8 @@ public sealed class AudioEngine : IDisposable
             _session = null;
             _chain = null;
             _pipeline = null;
+            _awarenessEnabled = false;
+            _awarenessResetPending = false;
             _ring = null;
             _state = EngineState.Stopped;
             _feed.Clear();
@@ -237,6 +246,16 @@ public sealed class AudioEngine : IDisposable
         {
             _chain?.SetSettings(normalized);
             _pipeline?.SetThresholds(normalized.FootstepThreshold, normalized.GunshotThreshold);
+            bool next = _state == EngineState.Running
+                        && normalized.Mode == ProcessingMode.Fps
+                        && normalized.AwarenessEnabled
+                        && _pipeline != null;
+            if (next != _awarenessEnabled)
+            {
+                _awarenessEnabled = next;
+                if (next) _awarenessResetPending = true;
+                _feed.Clear();
+            }
         }
     }
 
@@ -253,11 +272,19 @@ public sealed class AudioEngine : IDisposable
             IAudioProcessor? chain;
             AudioRingBuffer? ring;
             SoundPipeline? pipeline;
+            bool runAwareness;
+            bool resetAwareness = false;
             lock (_gate)
             {
                 chain = _chain;
                 ring = _ring;
                 pipeline = _pipeline;
+                runAwareness = _awarenessEnabled;
+                if (runAwareness && _awarenessResetPending)
+                {
+                    _awarenessResetPending = false;
+                    resetAwareness = true;
+                }
             }
             if (chain == null || ring == null) return;
 
@@ -270,9 +297,13 @@ public sealed class AudioEngine : IDisposable
             var dest = _scratch.AsSpan(0, samples);
 
             MemoryMarshal.Cast<byte, float>(buffer.Slice(0, samples * sizeof(float))).CopyTo(dest);
-            if (pipeline != null)
+            if (pipeline != null && runAwareness)
             {
-                try { pipeline.ProcessInterleaved(dest); }
+                try
+                {
+                    if (resetAwareness) { pipeline.Reset(); _feed.Clear(); }
+                    pipeline.ProcessInterleaved(dest);
+                }
                 catch (Exception ex)
                 {
                     int an = Interlocked.Increment(ref _awarenessErrors);
