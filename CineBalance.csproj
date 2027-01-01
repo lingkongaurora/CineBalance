@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>CineBalance</AssemblyName>
+    <RootNamespace>CineBalance</RootNamespace>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>CineBalance 观影音量平衡</Product>
+    <AssemblyTitle>CineBalance 观影音量平衡</AssemblyTitle>
+    <Company>CineBalance</Company>
+    <Copyright>Copyright © 2027 CineBalance</Copyright>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="3.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="CineBalance.app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- tests 目录是独立的测试工程，不属于主程序编译范围 -->
+    <Compile Remove="tests\**\*.cs" />
+  </ItemGroup>
+
+</Project>

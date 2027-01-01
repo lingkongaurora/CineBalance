@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+*.cs text diff=csharp
+*.csproj text diff=xml
+*.md text
+*.yml text
+*.yaml text
+*.ps1 text
+
+*.png binary
+*.ico binary
+*.exe binary
+*.zip binary

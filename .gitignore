@@ -1,0 +1,26 @@
+# Build output
+bin/
+obj/
+dist/
+release/
+artifacts/
+TestResults/
+
+# IDE / local tooling
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.sln.docstates
+
+# Local logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# NuGet / publish output
+packages/
+*.nupkg
+*.snupkg
+publish/
