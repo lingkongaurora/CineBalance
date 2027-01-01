@@ -92,7 +92,7 @@ public sealed class HelpForm : Form
         });
         Controls.Add(new Label
         {
-            Text = "CineBalance 影音听感增强 v1.1.0 · 所有处理均在本机完成",
+            Text = "CineBalance 影音听感增强 v1.1.1 · 所有处理均在本机完成",
             Font = Theme.FontTiny,
             ForeColor = Theme.TextMuted,
             BackColor = Theme.Background,

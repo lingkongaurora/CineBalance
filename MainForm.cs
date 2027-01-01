@@ -307,7 +307,7 @@ public sealed class MainForm : Form
         // ---------------- 页脚 ----------------
         _lblFooterHint = MakeLabel("提示：请让播放器使用系统默认音频输出；独占模式或手动指定旧设备的播放器可能绕过本软件。", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(18, 658), new Size(780, 22));
         Controls.Add(_lblFooterHint);
-        Controls.Add(MakeLabel("CineBalance v1.1.0", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(850, 658), new Size(132, 22), ContentAlignment.MiddleRight));
+        Controls.Add(MakeLabel("CineBalance v1.1.1", Theme.FontTiny, Theme.TextMuted, Theme.Background, new Point(850, 658), new Size(132, 22), ContentAlignment.MiddleRight));
     }
 
     private void SetupRow(SliderRow row, string title, double min, double max, double step, double defaultValue, int y)

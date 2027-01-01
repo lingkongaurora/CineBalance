@@ -1,21 +1,28 @@
-# CineBalance 影音听感增强
+<p align="center">
+  <img src="Assets/banner.png" alt="CineBalance 影音听感增强 —— 对白听得清，大片不炸耳；FPS 听声，脚步更清晰而不丢方向" width="100%">
+</p>
 
-**对白听得清，大片不炸耳；轻声脚步与远处枪声，也能听清而不丢方向。**
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3da639.svg" alt="License: MIT"></a>
+  <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-9.0-512bd4.svg" alt=".NET 9"></a>
+  <a href="#系统要求"><img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4.svg" alt="Platform: Windows 10/11 x64"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.1.1-0f9d9a.svg" alt="Version 1.1.1"></a>
+</p>
 
-一款开源的 Windows 实时影音听感增强工具：内置 **观影模式** 与 **FPS 听声模式**。观影时自动抬高轻声对白、压住爆炸和枪声等大场面并限制突发峰值；打 FPS 时针对轻声脚步声与远处枪声的短促瞬态做动态增强，左右声道同步处理以保留原始方向与空间线索。
+**CineBalance 影音听感增强**是一款开源的 Windows 实时音频处理工具，把两种日常听感需求放进同一个轻量应用：
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
-[![.NET 9](https://img.shields.io/badge/.NET-9.0-512bd4.svg)](https://dotnet.microsoft.com/)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4.svg)](#系统要求)
-[![Version](https://img.shields.io/badge/version-1.1.0-0f9d9a.svg)](CHANGELOG.md)
+- **观影模式**：自动抬高轻声对白，压住爆炸、枪声等大场面并限制突发峰值，让电影、剧集和流媒体不再忽大忽小。
+- **FPS 听声模式**：为希望更轻松听清脚步与远处枪声的玩家而做，包括听力偏弱但仍想享受竞技乐趣的人。它只对已经存在的短促声学瞬态做动态放大，不读取游戏内存，不制造游戏里没有的声音；左右声道始终同步处理，尽量保留原始方向感与空间感。
+
+全程在**本机内存**中实时处理：不录音、不上传、不联网、不写注册表。内置四套观影预设与四套 FPS 预设，可实时查看电平、增益、限幅和缓冲，并能在异常退出后自动恢复系统音频设置。
 
 ![CineBalance 观影模式主界面](Screenshots/01-main-idle.png)
 
 ## 下载与运行
 
-在仓库的 **Releases** 页面下载最新版本（`v1.1.0`）：
+在仓库的 **Releases** 页面下载最新版本（`v1.1.1`）：
 
-- `CineBalance-v1.1.0-win-x64.zip`：解压后运行其中的 `CineBalance.exe`（内含使用说明、许可证与第三方声明）。
+- `CineBalance-v1.1.1-win-x64.zip`：解压后运行其中的 `CineBalance.exe`（内含使用说明、许可证与第三方声明）。
 - `CineBalance.exe`：约 46.6 MB（48.8 MB 十进制）的 Windows x64 **单文件自包含**程序，不需要另外安装 .NET、不需要安装声卡驱动、不写注册表、不联网。
 
 > 升级提示：从 v1.0.0 升级时会保留原设置；FPS 模式与观影模式的整体音量、预设相互独立。首次使用前请先看下面的“快速上手”。
@@ -142,7 +149,7 @@ FPS 运行实测界面（短缓冲、实时增益与缓冲显示）：
 dotnet run --project tests/CineBalance.DspTests/CineBalance.DspTests.csproj -c Release
 ```
 
-v1.1.0 在开发机 .NET 9 上的结果（`ALL DSP TESTS PASSED`，退出码 0）：
+v1.1.1（音频算法与 v1.1.0 相同）在开发机 .NET 9 上的结果（`ALL DSP TESTS PASSED`，退出码 0）：
 
 - **观影合成测试**（6 s 轻声对白 + 3 s 大场面 + 6 s 轻声对白 + 1.5 s 静音 + 2 s 尾巴，共 18.5 s）：
   - 输入对白 -46.66 dBFS、大场面 -9.12 dBFS；输出对白 -31.98 dBFS、大场面 -24.50 dBFS。
@@ -203,7 +210,7 @@ CineBalance/
 │  ├─ BridgeManager.cs        桥接端点选择、默认设备保存/切换/恢复、看门狗
 │  └─ PolicyConfig.cs         Windows 默认音频设备 COM 接口
 ├─ Controls/                  按钮、滑块、开关、电平表、状态徽章等自绘控件
-├─ Assets/                    应用图标
+├─ Assets/                    全新应用图标、品牌预览图与 README 横幅
 ├─ Screenshots/               README 截图（01–08 观影、09–11 FPS）
 ├─ tests/CineBalance.DspTests/
 │  ├─ Program.cs              观影 DSP 测试
@@ -222,8 +229,9 @@ CineBalance/
 
 ## 版本
 
-- 当前版本 **v1.1.0**：新增 FPS 听声模式与双模式界面、双模式独立音量/预设、FPS 预设与 DSP/空间线索自动测试、更新截图与文档。详见 [`CHANGELOG.md`](CHANGELOG.md)。
-- 历史版本 v1.0.0：观影模式首个公开版本。
+- 当前版本 **v1.1.1**：全新「声音聚焦」图标与品牌横幅、重新撰写的项目介绍、更新后的界面截图与 GitHub 发布页；音频处理算法与 v1.1.0 相同。详见 [`CHANGELOG.md`](CHANGELOG.md)。
+- v1.1.0：新增 FPS 听声模式与双模式界面、双模式独立音量/预设、FPS 预设与 DSP/空间线索自动测试。
+- v1.0.0：观影模式首个公开版本。
 
 ## 许可证
 
