@@ -54,6 +54,34 @@ public sealed class AppSettings
     public int SelectedPreset { get; set; } = Presets.StandardIndex;
     public int FpsSelectedPreset { get; set; } = FpsPresets.StandardIndex;
 
+    // ---- FPS 声场态势（与听声增强共用同一路回环采集）----
+    /// <summary>识别灵敏度：0=稳健（少误报），1=均衡，2=灵敏（轻声更易触发）。</summary>
+    public int AwarenessSensitivity { get; set; } = 1;
+    public bool OverlayEnabled { get; set; } = true;
+    public int OverlayOpacityPercent { get; set; } = 90;
+    public int OverlaySize { get; set; } = 420;
+    public int OverlayCorner { get; set; } = 0;
+    public int OverlayMargin { get; set; } = 24;
+
+    public static (double Step, double Gun) ThresholdsForSensitivity(int sensitivity)
+    {
+        return sensitivity switch
+        {
+            0 => (0.74, 0.80),
+            2 => (0.46, 0.54),
+            _ => (0.62, 0.68)
+        };
+    }
+
+    public void NormalizeAwareness()
+    {
+        AwarenessSensitivity = Math.Clamp(AwarenessSensitivity, 0, 2);
+        OverlayOpacityPercent = Math.Clamp(OverlayOpacityPercent, 35, 100);
+        OverlaySize = Math.Clamp(OverlaySize, 280, 560);
+        OverlayCorner = Math.Clamp(OverlayCorner, 0, 3);
+        OverlayMargin = Math.Clamp(OverlayMargin, 0, 160);
+    }
+
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     public static AppSettings Load()
@@ -77,6 +105,7 @@ public sealed class AppSettings
                     loaded.FpsVolumeDb = Math.Clamp(loaded.FpsVolumeDb, -18.0, 6.0);
                     loaded.SelectedPreset = loaded.MatchPreset();
                     loaded.FpsSelectedPreset = loaded.MatchFpsPreset();
+                    loaded.NormalizeAwareness();
                     return loaded;
                 }
             }
@@ -102,18 +131,24 @@ public sealed class AppSettings
         }
     }
 
-    public ProcessorSettings ToProcessor(bool bypass) => new ProcessorSettings
+    public ProcessorSettings ToProcessor(bool bypass)
     {
-        Mode = Mode,
-        Strength = Strength,
-        Clarity = Clarity,
-        VolumeDb = Mode == ProcessingMode.Fps ? FpsVolumeDb : VolumeDb,
-        CeilingDb = Mode == ProcessingMode.Fps ? FpsCeilingDb : CeilingDb,
-        FootstepBoost = FootstepBoost,
-        GunshotBoost = GunshotBoost,
-        FpsMaxBoostDb = FpsMaxBoostDb,
-        Bypass = bypass
-    }.Normalized();
+        var thresholds = ThresholdsForSensitivity(AwarenessSensitivity);
+        return new ProcessorSettings
+        {
+            Mode = Mode,
+            Strength = Strength,
+            Clarity = Clarity,
+            VolumeDb = Mode == ProcessingMode.Fps ? FpsVolumeDb : VolumeDb,
+            CeilingDb = Mode == ProcessingMode.Fps ? FpsCeilingDb : CeilingDb,
+            FootstepBoost = FootstepBoost,
+            GunshotBoost = GunshotBoost,
+            FpsMaxBoostDb = FpsMaxBoostDb,
+            FootstepThreshold = thresholds.Step,
+            GunshotThreshold = thresholds.Gun,
+            Bypass = bypass
+        }.Normalized();
+    }
 
     public void ApplyPreset(Preset p)
     {

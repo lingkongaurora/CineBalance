@@ -11,7 +11,7 @@
     <RootNamespace>CineBalance</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Product>CineBalance 影音听感增强</Product>
     <AssemblyTitle>CineBalance 影音听感增强</AssemblyTitle>
     <Company>CineBalance</Company>
@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets\app.ico" LogicalName="CineBalance.app.ico" />
+    <EmbeddedResource Include="Assets\model.json" LogicalName="CineBalance.model.json" />
   </ItemGroup>
 
   <ItemGroup>

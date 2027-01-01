@@ -37,6 +37,12 @@ public sealed record ProcessorSettings
     /// <summary>FPS 模式：轻声事件的最大总提升，单位 dB，范围 0..12。</summary>
     public double FpsMaxBoostDb { get; init; } = 9.0;
 
+    /// <summary>步态识别阈值 0.2..0.95（FPS 模式下的声场态势识别）。</summary>
+    public double FootstepThreshold { get; init; } = 0.62;
+
+    /// <summary>枪声识别阈值 0.2..0.95。</summary>
+    public double GunshotThreshold { get; init; } = 0.68;
+
     public static ProcessorSettings Default { get; } = new();
 
     public ProcessorSettings Normalized()
@@ -49,7 +55,9 @@ public sealed record ProcessorSettings
             CeilingDb = Math.Clamp(CeilingDb, -12.0, -0.2),
             FootstepBoost = Math.Clamp(FootstepBoost, 0.0, 1.0),
             GunshotBoost = Math.Clamp(GunshotBoost, 0.0, 1.0),
-            FpsMaxBoostDb = Math.Clamp(FpsMaxBoostDb, 0.0, 12.0)
+            FpsMaxBoostDb = Math.Clamp(FpsMaxBoostDb, 0.0, 12.0),
+            FootstepThreshold = Math.Clamp(FootstepThreshold, 0.2, 0.95),
+            GunshotThreshold = Math.Clamp(GunshotThreshold, 0.2, 0.95)
         };
         return n;
     }
